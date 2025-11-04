@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมตอบคำถาม</title>
+    <style>
+        body {
+            background-color: #1E1E1E;
+            color: #F1E937;
+            text-align: center;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            flex-direction: column;
+        }
+        .container {
+            display: none;
+            max-width: 400px;
+            padding: 20px;
+            border-radius: 10px;
+            background-color: #2C2C2C;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+        }
+        #start-screen, #game-over-screen {
+            display: block;
+            padding: 20px;
+            border-radius: 10px;
+            background-color: #2C2C2C;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+            width: auto;
+        }
+        button {
+            background: #39FF14;
+            border: none;
+            padding: 12px 24px;
+            font-size: 20px;
+            cursor: pointer;
+            border-radius: 8px;
+            margin: 8px 0;
+            transition: background 0.3s, transform 0.2s;
+            color: #1E1E1E;
+        }
+        button:hover {
+            background: #32D600;
+            transform: scale(1.05);
+        }
+        .hearts, .score {
+            font-size: 24px;
+            margin: 15px;
+        }
+        .hearts {
+            color: #FF5252;
+        }
+        .score {
+            color: #FFFF00;
+        }
+    </style>
+</head>
+<body>
+    <audio id="correct-sound" src="correct.mp3"></audio>
+    <audio id="wrong-sound" src="wrong.mp3"></audio>
+
+    <div id="start-screen">
+        <h1>เกมตอบคำถาม</h1>
+        <button onclick="startGame()">เริ่มเกม</button>
+    </div>
+
+    <div class="container" id="game-container">
+        <div class="hearts" id="hearts">❤️❤️❤️❤️❤️</div>
+        <div class="score" id="score">คะแนน: 0</div>
+        <div class="question-box">
+            <h2 id="question-text">คำถามจะแสดงตรงนี้</h2>
+            <div class="choices">
+                <button onclick="checkAnswer(0)">ตัวเลือก 1</button>
+                <button onclick="checkAnswer(1)">ตัวเลือก 2</button>
+                <button onclick="checkAnswer(2)">ตัวเลือก 3</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-over-screen" style="display: none;">
+        <h1>Game Over</h1>
+        <div id="final-score-container">
+            <p>คะแนนของคุณ: <span id="final-score"></span></p>
+        </div>
+        <button onclick="goToStartScreen()">กลับไปหน้าเริ่มเกม</button>
+    </div>
+    <div id="final-score-screen" style="display: none;">
+        <h1>ดีใจด้วย!</h1>
+        <p id="final-score-message"></p>
+    </div>
+    <script>
+            let questions = [
+            { question: "ประเทศใดมีประชากรมากที่สุดในโลก?", choices: ["จีน", "อินเดีย", "สหรัฐอเมริกา"], answer: 1 },
+            { question: "น้ำมีจุดเดือดที่อุณหภูมิเท่าใด (ที่ระดับน้ำทะเล)?", choices: ["90°C", "120°C", "100°C"], answer: 2 },
+            { question: "ดาวเคราะห์ดวงใดอยู่ใกล้ดวงอาทิตย์ที่สุด?", choices: ["ดาวพุธ", "ดาวศุกร์", "ดาวอังคาร"], answer: 0 },
+             { question: "“CPU” ย่อมาจากอะไร?", choices: ["Central Processing Unit", " Central Power Unit", "Control Program Unit"], answer: 0 },
+             { question: "ธงชาติไทยมีทั้งหมดกี่สี?", choices: ["3 สี ", "2 สี", "4 สี"], answer: 0 },
+             { question: "สัตว์ใดต่อไปนี้เป็นสัตว์เลี้ยงลูกด้วยนม?", choices: ["นกเพนกวิน", "จระเข้", " โลมา"], answer: 2 },
+             { question: "วิทยาศาสตร์ที่ศึกษาดาวฤกษ์และอวกาศเรียกว่าอะไร?", choices: ["ชีววิทยา", "ธรณีวิทยา", " ดาราศาสตร์"], answer: 2 },
+             { question: "พืชต้องใช้ก๊าซใดในการสังเคราะห์แสง?", choices: ["คาร์บอนไดออกไซด์", "ไนโตรเจน", "ออกซิเจน"], answer: 0 },
+             { question: "“HTML” ใช้สำหรับอะไร?", choices: ["เขียนโปรแกรมมือถือ", "เขียนเกม", " เขียนเว็บไซต์"], answer: 2 },
+             { question: "ประเทศใดใช้เงินสกุล “เยน”?", choices: [" ญี่ปุ่น", "เกาหลีใต้", "จีน"], answer: 0 },
+            { question: "เทือกเขาใดสูงที่สุดในโลก?", choices: ["เทือกเขาแอลป์", "เทือกเขาแอนดีส", "เทือกเขาหิมาลัย"], answer: 2 },
+            { question: "ส่วนประกอบใดของคอมพิวเตอร์ใช้เก็บข้อมูลถาวร?", choices: ["Hard Disk", "CPU", " RAM"], answer: 0 },
+            { question: "ในระบบสุริยะ ดาวเคราะห์ดวงใดใหญ่ที่สุด?", choices: ["ดาวเสาร์", "ดาวพฤหัสบดี", " ดาวยูเรนัส"], answer: 1 },
+            { question: "ใครคือผู้คิดค้นหลอดไฟฟ้า?", choices: ["เอดิสัน", " นิวตัน", " ไอสไตน์"], answer: 0 },
+            { question: "ประเทศใดเป็นต้นกำเนิดของพิซซ่า?", choices: ["สเปน", "อิตาลี", "ฝรั่งเศส"], answer: 1 },
+            { question: "น้ำแข็งละลายกลายเป็นอะไร?", choices: ["ไอ", "ฝน", "น้ำ"], answer: 2 },
+            { question: "ประเทศใดใช้ภาษาสเปนเป็นภาษาหลัก?", choices: ["บราซิล", " อาร์เจนตินา", "โปรตุเกส"], answer: 1 },
+            { question: "อวัยวะใดของมนุษย์ทำหน้าที่สูบฉีดเลือด?", choices: ["ปอด", " ไต", "หัวใจ"], answer: 2 },
+             { question: "Google เป็นบริษัทที่มีชื่อเสียงด้านใด?", choices: ["ยานยนต์", "การแพทย์", "เทคโนโลยีและอินเทอร์เน็ต"], answer: 2 },
+             { question: "สัตว์ชนิดใดต่อไปนี้วางไข่?", choices: [" เต่า", " ค้างคาว", "วาฬ"], answer: 0 },
+        ];
+        let currentIndex = 0;
+        let score = 0;
+        let hearts = 5;
+
+        function startGame() {
+            document.getElementById("start-screen").style.display = "none";
+            document.getElementById("game-container").style.display = "block";
+            document.getElementById("game-over-screen").style.display = "none";
+            document.getElementById("final-score-screen").style.display = "none";
+            currentIndex = 0;
+            score = 0;
+            hearts = 5;
+            updateUI();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (hearts <= 0) {
+                gameOver();
+                return;
+            }
+            if (currentIndex >= questions.length) {
+                showFinalScore();
+                return;
+            }
+            document.getElementById("question-text").innerText = questions[currentIndex].question;
+            let buttons = document.querySelectorAll(".choices button");
+            buttons.forEach((button, index) => {
+                button.innerText = questions[currentIndex].choices[index];
+            });
+        }
+
+        function checkAnswer(choice) {
+            if (choice === questions[currentIndex].answer) {
+                score++;
+                document.getElementById("correct-sound").play();
+            } else {
+                hearts--;
+                document.getElementById("wrong-sound").play();
+            }
+            currentIndex++;
+            updateUI();
+            setTimeout(loadQuestion, 1000);
+        }
+
+        function updateUI() {
+            document.getElementById("hearts").innerHTML = "❤️".repeat(hearts);
+            document.getElementById("score").innerText = "คะแนน: " + score;
+        }
+
+        function gameOver() {
+            document.getElementById("game-container").style.display = "none";
+            document.getElementById("game-over-screen").style.display = "block";
+            document.getElementById("final-score").innerText = score;
+        }
+
+        function showFinalScore() {
+            document.getElementById("game-container").style.display = "none";
+            document.getElementById("final-score-screen").style.display = "block";
+            document.getElementById("final-score-message").innerText = `ดีใจด้วย! คุณได้คะแนน ${score} คะแนน!`;
+        }
+
+        function goToStartScreen() {
+            document.getElementById("start-screen").style.display = "block";
+            document.getElementById("game-container").style.display = "none";
+            document.getElementById("game-over-screen").style.display = "none";
+            document.getElementById("final-score-screen").style.display = "none";
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
